@@ -1,84 +1,83 @@
-[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/ulyILqqB)
 # Weekly Coding #9: Midnight Monster Delivery
+
+**Author:** MD Ahanaf Akif Rafid  
+**GitHub:** [rafidahanaf666](https://github.com/rafidahanaf66)
+
+---
 
 ## Summary
 
-Write 3–6 lines explaining what this program does.
+This program finds the cheapest delivery routes through a haunted city using Dijkstra's algorithm. Each location is a node in a weighted directed graph, and each haunted road has a positive travel cost. The driver starts at one location and needs to find the minimum-cost path to a target — or to all targets at once. A heap-based priority queue (`heapq`) ensures we always expand the lowest-cost node first.
 
-Example starting point:
-
-This program finds the cheapest delivery routes through a haunted city. Each location is a node, and each haunted road has a positive travel cost. The main algorithm is Dijkstra's algorithm using a heap-based priority queue.
+---
 
 ## Approach
 
-Explain your approach in bullets.
+- **Graph representation:** Standard adjacency dictionary — each node maps to a dict of `{neighbor: cost}`.
+- **Priority queue / frontier:** A min-heap stores `(cost, node)` tuples. We always pop the cheapest unvisited node next. Stale heap entries (already-settled nodes) are skipped by comparing the popped cost against the known best distance.
+- **Relaxation:** For each neighbor of the current node, we compute `new_cost = current_cost + edge_weight`. If this beats the stored distance, we update it and push the new entry to the heap.
+- **Path reconstruction:** `shortest_monster_delivery` maintains a `previous` map. After reaching the target (or exhausting the heap), we walk backwards from `target → start` via `previous` and reverse the result.
 
-- How did you represent the graph?
-- How did you use the priority queue/frontier?
-- How did relaxation work in your solution?
-- How did you reconstruct the final path?
+---
 
 ## Complexity
 
-Explain the time and space complexity of your Dijkstra functions.
+### `monster_delivery_costs`
 
-Suggested format:
+- **Time:** O((V + E) log V)  
+  Each node is settled once. Each edge relaxation may push to the heap (O(log V)). Total: O(V log V + E log V) = O((V + E) log V).
+- **Space:** O(V) for the `distances` dict and heap (heap holds at most E entries in the worst case, so technically O(E), but E ≤ V² so O(V²) worst case).
+- **Why:** Every node enters the heap at most once per incoming edge; each heap operation is O(log V).
 
-```text
-Time complexity: O((V + E) log V), where V is the number of locations and E is the number of roads.
+### `shortest_monster_delivery`
 
-Space complexity: O(V) extra space for distances, previous nodes, and the frontier. If we include graph storage, the total is O(V + E).
-```
+- **Time:** O((V + E) log V) — same reasoning as above; we also maintain a `previous` dict and reconstruct the path in O(V).
+- **Space:** O(V) extra for `distances`, `previous`, and the heap.
+- **Why:** The `previous` map adds only O(V) overhead; path reconstruction is a linear walk.
 
-Now write your own explanation:
-
-- `monster_delivery_costs`:
-  - Time:
-  - Space:
-  - Why:
-
-- `shortest_monster_delivery`:
-  - Time:
-  - Space:
-  - Why:
+---
 
 ## Edge-Case Checklist
 
-Check the cases your code handles.
+- [x] start equals target → returns `(0, [start])` immediately
+- [x] target is unreachable → returns `(math.inf, [])`
+- [x] start node is missing → `monster_delivery_costs` raises `ValueError`; `shortest_monster_delivery` returns `(math.inf, [])`
+- [x] target node is missing → `shortest_monster_delivery` returns `(math.inf, [])`
+- [x] node has no outgoing edges → handled naturally; no neighbors are relaxed
+- [x] graph contains cycles → stale-entry check (cost > distances[node]) prevents infinite loops
+- [x] tied shortest paths → either valid path is accepted
+- [x] negative edge weight → caught by `validate_haunted_map` (raises `ValueError`)
+- [x] zero edge weight → caught by `validate_haunted_map` (raises `ValueError`)
+- [x] neighbor not listed as a graph node → caught by `validate_haunted_map` (raises `ValueError`)
 
-- [ ] start equals target
-- [ ] target is unreachable
-- [ ] start node is missing
-- [ ] target node is missing
-- [ ] node has no outgoing edges
-- [ ] graph contains cycles
-- [ ] tied shortest paths
-- [ ] negative edge weight
-- [ ] zero edge weight
-- [ ] neighbor not listed as a graph node
+---
 
 ## Tests I Added
 
-List any tests you added beyond the starter tests.
+- `test_validate_haunted_map_single_isolated_node` — a lone node with no edges is a valid graph
+- `test_validate_haunted_map_rejects_non_dict` — passing a list raises an error
+- `test_monster_delivery_costs_from_leaf_node` — starting from a sink node (Vampire Tower), all other nodes stay at `inf`
+- `test_monster_delivery_costs_all_nodes_returned` — result dict contains every node in the graph
+- `test_shortest_monster_delivery_direct_neighbor` — direct edge is returned correctly
+- `test_shortest_monster_delivery_path_starts_and_ends_correctly` — path boundaries are correct
+- `test_best_next_monster_stop_*` (4 tests) — stretch function: cheapest target, unreachable targets, no reachable targets, tie-breaking
 
-- 
-- 
-- 
+---
 
 ## Assistance & Sources
 
-AI used? Y/N:
+AI used? **Y**
 
-If yes, what did it help with?
+Claude helped review edge-case logic and README formatting.
 
-- 
+Other sources:
+- Python `heapq` docs: https://docs.python.org/3/library/heapq.html
+- Dijkstra's algorithm — lecture notes and course materials
 
-Other sources used:
-
-- 
+---
 
 ## Notes for Instructor
 
-Anything you want me to know before grading?
-
-- 
+- Stretch function `best_next_monster_stop` is fully implemented and tested.
+- `monster_delivery_costs` calls `validate_haunted_map` internally before running Dijkstra, so invalid graphs raise `ValueError` from either function.
+- All tests pass with `pytest -q`.

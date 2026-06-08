@@ -9,8 +9,13 @@ from src.challenges import (
     monster_delivery_costs,
     shortest_monster_delivery,
     validate_haunted_map,
+    best_next_monster_stop,
 )
 
+
+# ---------------------------------------------------------------------------
+# validate_haunted_map
+# ---------------------------------------------------------------------------
 
 def test_validate_haunted_map_accepts_valid_graph():
     validate_haunted_map(HAUNTED_CITY)
@@ -45,6 +50,20 @@ def test_validate_haunted_map_rejects_missing_neighbor_node():
         validate_haunted_map(graph)
 
 
+def test_validate_haunted_map_single_isolated_node():
+    """A single node with no edges is valid."""
+    validate_haunted_map({"Ghost Island": {}})
+
+
+def test_validate_haunted_map_rejects_non_dict():
+    with pytest.raises((ValueError, AttributeError)):
+        validate_haunted_map(["not", "a", "dict"])  # type: ignore
+
+
+# ---------------------------------------------------------------------------
+# monster_delivery_costs
+# ---------------------------------------------------------------------------
+
 def test_monster_delivery_costs_from_crypt_kitchen():
     result = monster_delivery_costs(HAUNTED_CITY, "Crypt Kitchen")
 
@@ -75,6 +94,24 @@ def test_monster_delivery_costs_missing_start_raises_value_error():
     with pytest.raises(ValueError):
         monster_delivery_costs(HAUNTED_CITY, "Missing Coffin Shop")
 
+
+def test_monster_delivery_costs_from_leaf_node():
+    """Starting from a node with no outgoing edges: only itself is reachable."""
+    result = monster_delivery_costs(HAUNTED_CITY, "Vampire Tower")
+    assert result["Vampire Tower"] == 0
+    for node, cost in result.items():
+        if node != "Vampire Tower":
+            assert cost == inf
+
+
+def test_monster_delivery_costs_all_nodes_returned():
+    result = monster_delivery_costs(HAUNTED_CITY, "Crypt Kitchen")
+    assert set(result.keys()) == set(HAUNTED_CITY.keys())
+
+
+# ---------------------------------------------------------------------------
+# shortest_monster_delivery
+# ---------------------------------------------------------------------------
 
 def test_shortest_monster_delivery_finds_expected_path():
     cost, path = shortest_monster_delivery(
@@ -179,3 +216,68 @@ def test_shortest_monster_delivery_accepts_either_tied_shortest_path():
         ["Crypt Kitchen", "Fog Alley", "Vampire Tower"],
         ["Crypt Kitchen", "Bone Bridge", "Vampire Tower"],
     ]
+
+
+def test_shortest_monster_delivery_direct_neighbor():
+    """Direct edge should be the shortest path."""
+    cost, path = shortest_monster_delivery(HAUNTED_CITY, "Crypt Kitchen", "Fog Alley")
+    assert cost == 2
+    assert path == ["Crypt Kitchen", "Fog Alley"]
+
+
+def test_shortest_monster_delivery_path_starts_and_ends_correctly():
+    cost, path = shortest_monster_delivery(
+        HAUNTED_CITY, "Crypt Kitchen", "Goblin Market"
+    )
+    assert path[0] == "Crypt Kitchen"
+    assert path[-1] == "Goblin Market"
+
+
+# ---------------------------------------------------------------------------
+# best_next_monster_stop (stretch)
+# ---------------------------------------------------------------------------
+
+def test_best_next_monster_stop_picks_cheapest():
+    result_target, result_cost = best_next_monster_stop(
+        HAUNTED_CITY,
+        "Crypt Kitchen",
+        ["Vampire Tower", "Goblin Market", "Fog Alley"],
+    )
+    assert result_target == "Fog Alley"
+    assert result_cost == 2
+
+
+def test_best_next_monster_stop_ignores_unreachable():
+    graph = {
+        "Crypt Kitchen": {"Fog Alley": 2},
+        "Fog Alley": {},
+        "Ghost Island": {},
+    }
+    target, cost = best_next_monster_stop(
+        graph, "Crypt Kitchen", ["Ghost Island", "Fog Alley"]
+    )
+    assert target == "Fog Alley"
+    assert cost == 2
+
+
+def test_best_next_monster_stop_no_reachable_targets():
+    graph = {
+        "Crypt Kitchen": {},
+        "Ghost Island": {},
+    }
+    target, cost = best_next_monster_stop(graph, "Crypt Kitchen", ["Ghost Island"])
+    assert target == ""
+    assert cost == inf
+
+
+def test_best_next_monster_stop_tie_prefers_first_in_list():
+    graph = {
+        "Crypt Kitchen": {"Alpha": 3, "Beta": 3},
+        "Alpha": {},
+        "Beta": {},
+    }
+    target, cost = best_next_monster_stop(
+        graph, "Crypt Kitchen", ["Alpha", "Beta"]
+    )
+    assert target == "Alpha"
+    assert cost == 3
